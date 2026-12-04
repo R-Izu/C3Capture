@@ -1,10 +1,29 @@
 # PR本文と次期Issueのレビュー
 
-GitHub上のPR・次期Issueは未作成です。このディレクトリのファイルは承認用の本文案です。実装済みのPR本文と、未実装の次期Issue案を区別しています。
+所有者の承認を得て、実装9件とREADME更新の計10件のPRを作成済みです。各PRはmain向けで未マージです。次期Issue案5件は未起票・未実装です。
 
 記述形式と作成前後の確認は [PR作成・レビュー手順](writing-guide.md) に従います。
 
-## 実装済みPRドラフト
+## 作成済みPRと推奨マージ順
+
+| 順 | PR | 対応Issue | 内容 |
+| --- | --- | --- | --- |
+| 1 | [PR #10](https://github.com/R-Izu/ClaudeCompare/pull/10) | #1 | DB Treeから役割名に依存せず点群を検出する |
+| 2 | [PR #11](https://github.com/R-Izu/ClaudeCompare/pull/11) | #4 | 階層ツリーでグループと点群を選択できるようにする |
+| 3 | [PR #12](https://github.com/R-Izu/ClaudeCompare/pull/12) | #2 | 共通画角を共有する階層と範囲を設定できるようにする |
+| 4 | [PR #13](https://github.com/R-Izu/ClaudeCompare/pull/13) | #3 | ディレクトリ階層を保って点群をインポートする |
+| 5 | [PR #14](https://github.com/R-Izu/ClaudeCompare/pull/14) | #5 | シーン階層へ動画を保存し付属ファイルを選択制にする |
+| 6 | [PR #15](https://github.com/R-Izu/ClaudeCompare/pull/15) | #6 | プレビューへカメラ方向に追従するXYZ軸を表示する |
+| 7 | [PR #16](https://github.com/R-Izu/ClaudeCompare/pull/16) | #9 | プレビューと撮影中の選択枠を隠して元の状態へ戻す |
+| 8 | [PR #17](https://github.com/R-Izu/ClaudeCompare/pull/17) | #8 | 保存先ダイアログに前回のフォルダを引き継ぐ |
+| 9 | [PR #18](https://github.com/R-Izu/ClaudeCompare/pull/18) | #7 | 画角・表示・ループを折りたたみ可能な詳細設定へ移す |
+| 10 | [PR #19](https://github.com/R-Izu/ClaudeCompare/pull/19) | 文書更新 | 階層インポートと撮影設定の利用手順を更新する |
+
+検出の基礎 → 階層選択 → 共通画角 → 入力 → 出力 → プレビュー・保存先 → 画面整理 → 文書の順です。各PRは独立してmainから作成しています。先行PRのマージ後は、次のブランチへmainを取り込み、競合解消・テスト・公開差分レビュー後に進めます。特に#11〜#14と#18は設定画面の変更が重なります。#19の文書は機能の統合状況に合わせて注記を更新します。
+
+作成時点では全10件に対しGitHubがMERGEABLE/CLEANを報告しています。CIチェックの報告はなく、CI成功を主張しません。個別ブランチのローカルテストは再実行済みです。マージ後にはこの状態を再確認してください。
+
+## 実装済みPR本文
 
 各IssueのHeadはmainから作成した個別ブランチです。Baseはmain。下記の順に統合する想定です。同じ画面を変更するPRには競合があり、先行PRを統合した後にmainへ追従して再レビュー・再テストします。
 
