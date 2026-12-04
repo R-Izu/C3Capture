@@ -63,6 +63,10 @@ class CameraPlanTests(unittest.TestCase):
         if len(cfg['groups'])<2:
             other=copy.deepcopy(cfg['groups'][0]);other['name']='second_group';cfg['groups'].append(other)
         cfg['groups'][1]['width']=1920
+        for group in cfg['groups']:
+            for item in group['inputs']:
+                item.pop('path', None)
+                item['scene_path'] = [group['name'], item['label']]
         groups=validate_config(cfg,path)
         self.assertEqual(groups[0]['width'],1280)
         self.assertEqual(groups[1]['width'],1920)
