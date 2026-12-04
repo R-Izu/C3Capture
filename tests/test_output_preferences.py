@@ -1,6 +1,6 @@
 import tempfile,unittest
 from pathlib import Path
-from output_preferences import picker_start
+from c3capture.output_preferences import picker_start
 
 class PreferenceTests(unittest.TestCase):
     def test_relative_current_and_previous_location(self):

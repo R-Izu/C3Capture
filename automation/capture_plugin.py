@@ -26,8 +26,8 @@ class _Starter(QObject):
             directory=os.environ.pop('CC_CAPTURE_INPUT_DIR',None)
             if directory:
                 import json
-                from directory_input import directory_groups,load_directory_scene
-                from config_files import ensure_config
+                from c3capture.directory_input import directory_groups,load_directory_scene
+                from c3capture.config_files import ensure_config
                 config=json.loads(ensure_config(config_path).read_text(encoding='utf-8-sig'))
                 config['groups']=load_directory_scene(pycc.GetGUIInstance(),directory_groups(directory))
                 config_path=config_path.with_name('job_directory.json')
@@ -35,7 +35,7 @@ class _Starter(QObject):
             capture_viewer.show_viewer(config_path)
         except Exception as error:
             Path(__file__).parent.parent.joinpath('outputs/viewer_startup_error.txt').write_text(traceback.format_exc())
-            from friendly_errors import show_error
+            from c3capture.friendly_errors import show_error
             show_error(error, '点群の読み込み・設定画面の起動')
 
 

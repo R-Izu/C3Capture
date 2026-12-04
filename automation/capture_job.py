@@ -9,15 +9,15 @@ import time
 import traceback
 from datetime import datetime
 from pathlib import Path
-from friendly_errors import UserError
+from c3capture.friendly_errors import UserError
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0,str(HERE))
-import camera_plan
-import video
-import scene_groups
-from output_layout import output_paths
+from c3capture import camera_plan
+from c3capture import video
+from c3capture import scene_groups
+from c3capture.output_layout import output_paths
 importlib.reload(camera_plan)
 importlib.reload(video)
 

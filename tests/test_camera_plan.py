@@ -5,7 +5,7 @@ import json
 import math
 import unittest
 from pathlib import Path
-from camera_plan import build_path, rotate, fit_sphere, validate_config, safe_name
+from c3capture.camera_plan import build_path, rotate, fit_sphere, validate_config, safe_name
 
 
 class CameraPlanTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class CameraPlanTests(unittest.TestCase):
                     self.assertLess(abs(sum(x*y for x,y in zip(p,u))),fit['world_height']/2)
 
     def test_group_overrides_and_independent_centers(self):
-        path=Path(__file__).parent/'job.example.json'
+        path=Path(__file__).resolve().parents[1]/'automation'/'job.example.json'
         cfg=json.loads(path.read_text(encoding='utf-8-sig'))
         if len(cfg['groups'])<2:
             other=copy.deepcopy(cfg['groups'][0]);other['name']='second_group';cfg['groups'].append(other)
@@ -81,7 +81,7 @@ class CameraPlanTests(unittest.TestCase):
         for name in ['../x','A/B','CON','x:bad','x.']:
             with self.assertRaises(ValueError):
                 safe_name(name)
-        path=Path(__file__).parent/'job.example.json'
+        path=Path(__file__).resolve().parents[1]/'automation'/'job.example.json'
         cfg=json.loads(path.read_text(encoding='utf-8-sig'))
         for width in [0,1279,True]:
             changed=copy.deepcopy(cfg)

@@ -8,7 +8,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from friendly_errors import UserError
+from c3capture.friendly_errors import UserError
 
 
 def _process_options(cwd):

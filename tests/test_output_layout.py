@@ -1,6 +1,6 @@
 import tempfile,unittest
 from pathlib import Path
-from output_layout import output_paths
+from c3capture.output_layout import output_paths
 
 class OutputTests(unittest.TestCase):
     def test_nested_path_and_no_overwrite(self):

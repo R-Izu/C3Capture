@@ -6,7 +6,7 @@ from pathlib import Path
 def ensure_config(path):
     path=Path(path)
     if path.exists():return path
-    example=Path(__file__).parent/'job.example.json'
+    example=Path(__file__).resolve().parents[1]/'job.example.json'
     data=json.loads(example.read_text(encoding='utf-8-sig'))
     path.parent.mkdir(parents=True,exist_ok=True)
     try:
