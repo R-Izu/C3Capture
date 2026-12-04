@@ -43,6 +43,15 @@ def _load_member(cc,item,name):
     return obj
 
 
+def framing_bounds(cc,groups,group,member,w):
+    objects=[_load_member(cc,item,group['name']) for item in camera_plan.framing_inputs(groups,group,member)]
+    _enable_only(cc.dbRootObject(),objects)
+    boxes=[obj.getDisplayBB_recursive(False,w) for obj in objects]
+    if any(not box.isValid() for box in boxes):raise ValueError('Empty or invalid point cloud')
+    return [[min(box.minCorner()[i] for box in boxes) for i in range(3)],
+            [max(box.maxCorner()[i] for box in boxes) for i in range(3)]]
+
+
 def _png_bytes(image, width, height):
     """Crop an actually rendered larger image; never upscale screenshots."""
     from PyQt5.QtCore import QBuffer, QIODevice
@@ -112,17 +121,7 @@ def _capture(config_path, cc, run_state):
                 update(group['name']+': loading '+item['label'],True)
                 obj=_load_member(cc,item,group['name'])
                 loaded.append(obj)
-            _enable_only(root,loaded)
-            lows=[]
-            highs=[]
-            for obj in loaded:
-                bb=obj.getDisplayBB_recursive(False,w)
-                if not bb.isValid():
-                    raise ValueError('Empty or invalid point cloud: '+obj.getName())
-                lows.append(tuple(bb.minCorner()[i] for i in range(3)))
-                highs.append(tuple(bb.maxCorner()[i] for i in range(3)))
-            bounds=[[min(p[i] for p in lows) for i in range(3)],
-                    [max(p[i] for p in highs) for i in range(3)]]
+            bounds=framing_bounds(cc,groups,group,group['inputs'][0],w)
             bbox=pycc.ccBBox(cccorelib.CCVector3(*bounds[0]),
                              cccorelib.CCVector3(*bounds[1]),True)
             width,height=group['width'],group['height']
@@ -156,6 +155,12 @@ def _capture(config_path, cc, run_state):
             (group_out/'camera_path.json').write_text(json.dumps(group['path'],indent=2))
             checkpoint()
             for item,obj in zip(group['inputs'],loaded):
+                bounds=framing_bounds(cc,groups,group,item,w)
+                fit=camera_plan.fit_sphere(bounds,width,height,group['margin'])
+                bbox=pycc.ccBBox(cccorelib.CCVector3(*bounds[0]),cccorelib.CCVector3(*bounds[1]),True)
+                w.updateConstellationCenterAndZoom(bbox)
+                saved.setParameters(w.getViewportParameters());base=saved.getParameters()
+                desired_world_width=fit['world_per_pixel']*rendered[0]
                 _enable_only(root,[obj])
                 writer=video.VideoWriter(group_out/(item['label']+'.mp4'),group['fps'],
                                          width,height,group.get('ffmpeg'),
