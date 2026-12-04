@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from PyQt5.QtCore import Qt, QTimer, QUrl
-from PyQt5.QtGui import QImage, QPixmap, QDesktopServices
+from PyQt5.QtGui import QImage, QPixmap, QDesktopServices, QIcon
 from PyQt5.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,
     QLabel,QPushButton,QLineEdit,QSpinBox,QDoubleSpinBox,QCheckBox,QComboBox,
     QTableWidget,QTableWidgetItem,QTreeWidget,QTreeWidgetItem,QHeaderView,QFileDialog,QMessageBox,QSplitter)
@@ -120,7 +120,10 @@ class CaptureViewer(QDialog):
         self.busy=False
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.tick)
-        self.setWindowTitle('点群撮影 — 回転と動画の設定')
+        self.setWindowTitle('C³ — 回転と動画の設定')
+        icon_path = Path(__file__).resolve().parent.parent / 'assets' / 'branding' / 'c3-icon.png'
+        if icon_path.is_file():
+            self.setWindowIcon(QIcon(str(icon_path)))
         self.resize(1160,820)
         layout=QVBoxLayout(self)
         top=QHBoxLayout()
