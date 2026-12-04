@@ -362,8 +362,13 @@ class CaptureViewer(QDialog):
         self.inputs.blockSignals(False);self.refresh_groups()
 
     def choose_output(self):
-        path=QFileDialog.getExistingDirectory(self,'動画の保存先',str(self.path.parent))
-        if path:self.output.setText(path)
+        from output_preferences import preferences,picker_start
+        saved=preferences()
+        start=picker_start(self.output.text().strip(),saved.value('last_output_dir',''),self.path.parent)
+        path=QFileDialog.getExistingDirectory(self,'動画の保存先',start)
+        if path:
+            self.output.setText(path)
+            saved.setValue('last_output_dir',path);saved.sync()
 
     def open_config(self):
         filename,_=QFileDialog.getOpenFileName(self,'設定を開く',str(self.path.parent),'JSON (*.json)')
@@ -457,6 +462,11 @@ class CaptureViewer(QDialog):
             import capture_job
             importlib.reload(capture_job)
             result=capture_job.capture(self.path)
+            from output_preferences import preferences
+            saved=preferences()
+            path=Path(self.output.text().strip()).expanduser()
+            if not path.is_absolute():path=self.path.parent/path
+            saved.setValue('last_output_dir',str(path.resolve()));saved.sync()
             self.set_last_output(result)
             self.status.setText('撮影完了。実際の保存先: '+str(self.last_output))
         except Exception as error:self.error(error)
