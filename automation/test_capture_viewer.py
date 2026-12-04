@@ -17,8 +17,9 @@ class ViewerTests(unittest.TestCase):
         cfg=json.loads(origin.read_text(encoding='utf-8-sig'))
         for group in cfg['groups']:
             for item in group['inputs']:
-                path=Path(item['path'])
-                item['path']=str(path if path.is_absolute() else (origin.parent/path).resolve())
+                path=Path(self.temp.name)/Path(item['path']).name
+                path.touch()
+                item['path']=str(path)
         cfg['groups']=cfg['groups'][:1]
         other=copy.deepcopy(cfg['groups'][0]);other['name']='second_group'
         other['rotations']=[{'axis':'z','degrees':90,'seconds':1}]
@@ -27,6 +28,17 @@ class ViewerTests(unittest.TestCase):
         self.viewer=CaptureViewer(self.path)
     def tearDown(self):
         self.viewer.close();self.temp.cleanup()
+    def test_advanced_controls_hidden_without_losing_values(self):
+        self.assertTrue(self.viewer.advanced.isHidden())
+        self.viewer.advanced_toggle.setChecked(True)
+        self.assertFalse(self.viewer.advanced.isHidden())
+        self.viewer.margin.setValue(1.35)
+        self.viewer.loop.setChecked(False)
+        self.viewer.advanced_toggle.setChecked(False)
+        self.assertTrue(self.viewer.advanced.isHidden())
+        self.assertEqual(self.viewer.current_config()['margin'],1.35)
+        self.assertFalse(self.viewer.current_config()['loop'])
+
     def test_shared_duration_and_save_roundtrip(self):
         self.viewer.rotations.item(0,2).setText('12')
         cfg=self.viewer.current_config()
