@@ -5,7 +5,7 @@ import copy,json,tempfile,unittest
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication
 from capture_viewer import CaptureViewer
-import camera_plan
+from c3capture import camera_plan
 
 app=QApplication.instance() or QApplication([])
 
@@ -13,7 +13,7 @@ class ViewerTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.path=Path(self.temp.name)/'preset.json'
-        origin=Path(__file__).parent/'job.example.json'
+        origin=Path(__file__).resolve().parents[1]/'automation'/'job.example.json'
         cfg=json.loads(origin.read_text(encoding='utf-8-sig'))
         for group in cfg['groups']:
             for item in group['inputs']:

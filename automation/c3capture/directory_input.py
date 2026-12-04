@@ -1,8 +1,8 @@
 """Build capture groups from a portable directory hierarchy."""
 import hashlib
 from pathlib import Path
-from friendly_errors import UserError
-from scene_groups import slug
+from c3capture.friendly_errors import UserError
+from c3capture.scene_groups import slug
 
 EXTENSIONS={'.ply','.pcd','.las','.laz','.xyz','.asc','.txt','.e57','.bin'}
 

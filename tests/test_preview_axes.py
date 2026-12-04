@@ -1,6 +1,6 @@
 import unittest
-from preview_axes import project_axes
-from camera_plan import build_path
+from c3capture.preview_axes import project_axes
+from c3capture.camera_plan import build_path
 
 class AxisTests(unittest.TestCase):
     def test_world_axes_follow_camera(self):

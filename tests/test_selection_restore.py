@@ -1,6 +1,6 @@
 import unittest
-from scene_groups import selection_snapshot,clear_selection,restore_selection
-from test_scene_groups import Node
+from c3capture.scene_groups import selection_snapshot,clear_selection,restore_selection
+from tests.test_scene_groups import Node
 
 class Selectable(Node):
     def __init__(self,name,*kids,selected=False):

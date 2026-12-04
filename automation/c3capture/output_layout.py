@@ -1,6 +1,6 @@
 """Plan collision-safe output paths before rendering any frames."""
 from pathlib import Path
-from scene_groups import slug
+from c3capture.scene_groups import slug
 
 def output_paths(root,groups):
     root=Path(root).resolve();result={};seen=set()

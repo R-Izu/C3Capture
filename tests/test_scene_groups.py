@@ -1,6 +1,6 @@
 """Hierarchy discovery and isolation regression checks without CloudCompare."""
 import unittest
-from scene_groups import discover,resolve,isolate,snapshot,restore,role
+from c3capture.scene_groups import discover,resolve,isolate,snapshot,restore,role
 
 class Node:
     serial=0

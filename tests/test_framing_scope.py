@@ -1,5 +1,5 @@
 import unittest
-from camera_plan import framing_inputs,fit_sphere
+from c3capture.camera_plan import framing_inputs,fit_sphere
 
 class FramingTests(unittest.TestCase):
     def test_scope_membership_uses_hierarchy_and_selected_inputs(self):

@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from friendly_errors import describe_error
-from output_layout import output_paths
+from c3capture.friendly_errors import describe_error
+from c3capture.output_layout import output_paths
 
 
 class FriendlyErrorTests(unittest.TestCase):

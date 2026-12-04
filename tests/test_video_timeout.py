@@ -3,7 +3,7 @@ import io,threading,time,unittest
 from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from video import VideoWriter
+from c3capture.video import VideoWriter
 
 class StalledProcess:
     def __init__(self,*args,**kwargs):
@@ -20,7 +20,7 @@ class StalledProcess:
 class EncoderTimeoutTests(unittest.TestCase):
     def test_timeout_kills_only_encoder_and_pumps_ui(self):
         callbacks=[]
-        with TemporaryDirectory() as tmp,patch('video.subprocess.Popen',StalledProcess):
+        with TemporaryDirectory() as tmp,patch('c3capture.video.subprocess.Popen',StalledProcess):
             writer=VideoWriter(Path(tmp)/'out.mp4',30,1280,720,ffmpeg='fake_ffmpeg.exe',
                                on_wait=lambda:callbacks.append(True),pipe_timeout=0.2)
             started=time.monotonic()

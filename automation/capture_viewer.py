@@ -2,7 +2,7 @@
 import copy
 import importlib
 import json
-from friendly_errors import UserError, describe_error, show_error
+from c3capture.friendly_errors import UserError, describe_error, show_error
 import math
 import tempfile
 import time
@@ -14,9 +14,9 @@ from PyQt5.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout
     QLabel,QPushButton,QLineEdit,QSpinBox,QDoubleSpinBox,QCheckBox,QComboBox,
     QTableWidget,QTableWidgetItem,QTreeWidget,QTreeWidgetItem,QHeaderView,QFileDialog,QMessageBox,QSplitter)
 
-import camera_plan
-import scene_groups
-from config_files import ensure_config
+from c3capture import camera_plan
+from c3capture import scene_groups
+from c3capture.config_files import ensure_config
 
 
 def load_capture_job():
@@ -83,7 +83,7 @@ class Preview:
         image=QImage(str(self.png))
         if image.size()!=self.rendered:
             raise UserError('プレビュー中に3D画面の大きさが変わりました。画面サイズを固定して再開してください。')
-        from preview_axes import draw_axes
+        from c3capture.preview_axes import draw_axes
         cropped=QImage.fromData(capture_job._png_bytes(image,self.width,self.height),'PNG')
         return draw_axes(cropped,frame)
 
@@ -444,7 +444,7 @@ class CaptureViewer(QDialog):
         self.inputs.blockSignals(False);self.refresh_groups()
 
     def choose_output(self):
-        from output_preferences import preferences,picker_start
+        from c3capture.output_preferences import preferences,picker_start
         saved=preferences()
         start=picker_start(self.output.text().strip(),saved.value('last_output_dir',''),self.path.parent)
         path=QFileDialog.getExistingDirectory(self,'動画の保存先',start)
@@ -543,7 +543,7 @@ class CaptureViewer(QDialog):
         try:
             capture_job=load_capture_job()
             result=capture_job.capture(self.path)
-            from output_preferences import preferences
+            from c3capture.output_preferences import preferences
             saved=preferences()
             path=Path(self.output.text().strip()).expanduser()
             if not path.is_absolute():path=self.path.parent/path
