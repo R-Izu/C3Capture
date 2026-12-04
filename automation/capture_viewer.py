@@ -132,7 +132,7 @@ class CaptureViewer(QDialog):
         splitter.addWidget(self.editor)
         left.addWidget(QLabel('点群のグループ（同じグループ名の行をまとめて撮影）'))
         self.inputs=QTableWidget(0,3)
-        self.inputs.setHorizontalHeaderLabels(['グループ','名前（input / pred / gt）','点群ファイル'])
+        self.inputs.setHorizontalHeaderLabels(['グループ','点群名','点群ファイル'])
         self.inputs.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         self.inputs.setColumnWidth(0,210)
         self.inputs.setColumnWidth(1,100)
@@ -342,7 +342,7 @@ class CaptureViewer(QDialog):
             scopes=[obj.getUniqueID() for obj in cc.getSelectedEntities()] if selected else None
             if selected and not scopes:raise ValueError('CloudCompareのDB Treeで大グループまたは小グループを選択してください')
             groups,warnings=scene_groups.discover(cc.dbRootObject(),scopes)
-            if not groups:raise ValueError('GT・input・predが揃うグループがありません。各点群またはその親の名前を確認してください')
+            if not groups:raise ValueError('撮影できる点群がありません。DB Treeを確認してください')
             self.inputs.blockSignals(True);self.inputs.setRowCount(0)
             for group in groups:
                 for item in group['inputs']:self.add_input_row(group['name'],item,group.get('enabled',True),group.get('warnings',[]))

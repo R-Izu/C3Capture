@@ -9,7 +9,7 @@ importlib.reload(scene_groups);importlib.reload(camera_plan);importlib.reload(ca
 cc=pycc.GetGUIInstance()
 if cc is None:raise RuntimeError('Run within the currently open CloudCompare GUI')
 groups,warnings=scene_groups.discover(cc.dbRootObject())
-if not groups:raise ValueError('No complete GT/input/pred groups found')
+if not groups:raise ValueError('No point clouds found in the scene')
 ensure_config(HERE/'job.json')
 HERE.parent.joinpath('outputs').mkdir(exist_ok=True)
 config_path=HERE/'job_scene.json'
