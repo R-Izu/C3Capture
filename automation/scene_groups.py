@@ -77,7 +77,12 @@ def discover(root, scopes=None):
         names.add(name.casefold())
         labels=set();items=[]
         for child,child_path in members:
-            label=slug(re.sub(r'\.(ply|pcd|bin|las|laz|e57|xyz|txt|asc)$','',child.getName().split(' (',1)[0],flags=re.I))
+            label=re.sub(r'\.(ply|pcd|bin|las|laz|e57|xyz|txt|asc)$','',child.getName().split(' (',1)[0],flags=re.I)
+            # A repeated parent prefix is structural, independent of role names.
+            prefix=node.getName()
+            if label.casefold().startswith(prefix.casefold()) and label[len(prefix):len(prefix)+1] in ('_','-',' '):
+                label=label[len(prefix)+1:] or label
+            label=slug(label)
             if label.casefold() in labels:label+='__'+str(child.getUniqueID())
             labels.add(label.casefold())
             items.append({'label':label,'scene_path':list(child_path),'object_id':child.getUniqueID()})

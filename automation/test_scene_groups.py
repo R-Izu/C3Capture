@@ -23,6 +23,10 @@ class Cloud(Node):
     def getPoint(self,i):return (0,0,0)
 
 class SceneTests(unittest.TestCase):
+    def test_parent_prefix_is_removed_without_role_rules(self):
+        root=Node('DB',Node('sample',Cloud('sample_reference.ply'),Cloud('sample_scan.ply')))
+        groups,_=discover(root)
+        self.assertEqual([i['label'] for i in groups[0]['inputs']],['reference','scan'])
     def test_arbitrary_names_and_counts(self):
         root=Node('DB',Node('category',Node('sample',Cloud('a'),Cloud('b'),Cloud('c'),Cloud('d'))))
         groups,warnings=discover(root)
