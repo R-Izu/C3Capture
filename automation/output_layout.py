@@ -15,6 +15,10 @@ def output_paths(root,groups):
             path=folder/(slug(item['label'])+'.mp4')
             key=str(path).casefold()
             if key in seen:raise ValueError('Output names collide: '+str(path))
-            if path.exists() or path.with_name(path.name+'.part').exists():raise FileExistsError(path)
+            if path.exists():
+                raise FileExistsError(path)
+            partial = path.with_name(path.name + '.part')
+            if partial.exists():
+                raise FileExistsError(partial)
             seen.add(key);result[(group['name'],item['label'])]=path
     return result

@@ -1,13 +1,14 @@
 """Build capture groups from a portable directory hierarchy."""
 import hashlib
 from pathlib import Path
+from friendly_errors import UserError
 from scene_groups import slug
 
 EXTENSIONS={'.ply','.pcd','.las','.laz','.xyz','.asc','.txt','.e57','.bin'}
 
 def directory_groups(directory):
     root=Path(directory).expanduser().resolve(strict=True)
-    if not root.is_dir():raise ValueError('Input directory must be a directory')
+    if not root.is_dir():raise UserError('入力先にフォルダを指定してください。')
     grouped={}
     for path in sorted(root.rglob('*')):
         if path.is_symlink() or not path.is_file() or path.suffix.lower() not in EXTENSIONS:continue
@@ -28,7 +29,7 @@ def directory_groups(directory):
             if label.casefold() in labels:raise ValueError('Ambiguous input filenames: '+str(file))
             labels.add(label.casefold());inputs.append({'label':label,'path':str(file)})
         groups.append({'name':name,'scene_group_path':list(parts),'inputs':inputs})
-    if not groups:raise ValueError('No supported point cloud files in input directory')
+    if not groups:raise UserError('入力先に対応する点群ファイルがありません。フォルダとファイル形式を確認してください。')
     return groups
 
 
