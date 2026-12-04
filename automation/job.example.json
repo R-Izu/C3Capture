@@ -1,0 +1,75 @@
+{
+  "output_dir": "../outputs/grouped_demo",
+  "ffmpeg": null,
+  "fps": 30,
+  "width": 1280,
+  "height": 720,
+  "point_size": 2,
+  "margin": 1.12,
+  "loop": true,
+  "loop_close_seconds": 2,
+  "initial_view": {
+    "yaw": 0,
+    "pitch": 25
+  },
+  "rotations": [
+    {
+      "axis": "x",
+      "degrees": 360,
+      "seconds": 3,
+      "easing": "smooth"
+    },
+    {
+      "axis": "y",
+      "degrees": 360,
+      "seconds": 3,
+      "easing": "smooth"
+    },
+    {
+      "axis": [
+        1,
+        1,
+        1
+      ],
+      "degrees": 120,
+      "seconds": 2,
+      "easing": "smooth"
+    }
+  ],
+  "groups": [
+    {
+      "name": "group_A",
+      "inputs": [
+        {
+          "label": "input",
+          "path": "../testdata/input.ply"
+        },
+        {
+          "label": "output",
+          "path": "../testdata/output.ply"
+        },
+        {
+          "label": "gt",
+          "path": "../testdata/gt.ply"
+        }
+      ]
+    },
+    {
+      "name": "group_B",
+      "inputs": [
+        {
+          "label": "input",
+          "path": "../testdata/group_b_input.ply"
+        },
+        {
+          "label": "output",
+          "path": "../testdata/group_b_output.ply"
+        },
+        {
+          "label": "gt",
+          "path": "../testdata/group_b_gt.ply"
+        }
+      ]
+    }
+  ]
+}

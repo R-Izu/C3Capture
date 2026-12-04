@@ -1,0 +1,42 @@
+# Separate upstream checkout, kept locally
+/CLI-Anything/
+
+# User data, generated media, and local presets
+/testdata/
+/outputs/
+/local/
+/automation/*.json
+!/automation/job.example.json
+*.local.json
+*.ply
+*.pcd
+*.las
+*.laz
+*.e57
+*.mp4
+*.part
+*.log
+
+# Session-specific diagnostics (kept on disk)
+/automation/cli_probe.py
+/automation/probe.py
+/automation/probe_geometry.py
+/automation/signatures.py
+/automation/verify_scene_live.py
+
+# Python and local tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+.env
+.env.*
+.aws/
+.codex/
+.DS_Store
+Thumbs.db

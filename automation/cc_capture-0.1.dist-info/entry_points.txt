@@ -1,0 +1,2 @@
+[cloudcompare.plugins]
+capture = capture_plugin:CapturePlugin

@@ -1,0 +1,3 @@
+-r requirements.txt
+# Used only by the real FFmpeg integration check.
+Pillow>=9.1

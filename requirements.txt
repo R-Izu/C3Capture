@@ -1,0 +1,2 @@
+# Launcher / settings viewer. CloudCompare embeds its own Python runtime.
+PyQt5>=5.15,<6
