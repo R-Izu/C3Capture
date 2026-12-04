@@ -7,7 +7,9 @@ def main():
     parser.add_argument('--exe', default=os.environ.get('CLOUDCOMPARE_EXE') or shutil.which('CloudCompare') or r'C:\Program Files\CloudCompare\CloudCompare.exe')
     parser.add_argument('--script', help='Processing script for CLI mode (no GUI rendering)')
     parser.add_argument('--no-viewer', action='store_true', help='Open CloudCompare without the capture settings viewer')
+    parser.add_argument('--input-dir', help='Import point clouds recursively, preserving directory groups')
     args = parser.parse_args()
+    if args.input_dir and (args.script or args.no_viewer):parser.error('--input-dir requires the capture viewer')
     root = Path(__file__).resolve().parent.parent
     (root/'outputs').mkdir(exist_ok=True)
     from config_files import ensure_config
@@ -32,6 +34,10 @@ def main():
             if settings.status()!=QSettings.NoError:
                 raise RuntimeError('Could not register capture plugin directory')
         env['CC_CAPTURE_VIEWER']='1'
+        if args.input_dir:
+            from directory_input import directory_groups
+            directory_groups(args.input_dir)  # Fail before opening CloudCompare.
+            env['CC_CAPTURE_INPUT_DIR']=str(Path(args.input_dir).expanduser().resolve())
     command = [str(exe)]
     if args.script:
         command += ['-SILENT','-LOG_FILE',str(root/'outputs'/'last_cli.log'),
