@@ -1,8 +1,6 @@
-# C³
+# C³ - Cloud Compare Capture
 
 <img src="assets/branding/C3CloudCompareCapture.png" alt="C³ ロゴ" width="180">
-
-**Cloud Compare Capture**
 
 C³は、CloudCompare上で点群を撮影する独立プロジェクトです。共通の画角と回転条件で複数の点群を比較撮影できます。CloudCompareの公式プロジェクトや公式プラグインではありません。
 
