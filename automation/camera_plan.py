@@ -183,4 +183,22 @@ def validate_config(config, config_path):
         groups.append(settings)
     if len({g['name'].casefold() for g in groups})!=len(groups):
         raise ValueError('Duplicate group names')
+    for group in groups:
+        framing_inputs(groups,group,group['inputs'][0])
     return groups
+
+
+def framing_inputs(groups, group, member):
+    """Selected inputs sharing a fixed camera, independently of output grouping."""
+    scope=group.get('framing_scope','group')
+    if scope=='cloud':return [member]
+    if scope=='group':return group['inputs']
+    if scope=='all':return [item for g in groups for item in g['inputs']]
+    if scope!='ancestor':raise ValueError('Unknown framing scope')
+    depth=group.get('framing_depth',1)
+    if isinstance(depth,bool) or not isinstance(depth,int) or depth<1:raise ValueError('Framing depth must be a positive integer')
+    def hierarchy(g):
+        return g.get('scene_group_path') or g['inputs'][0].get('scene_path',[])[:-1] or [g['name']]
+    path=hierarchy(group)
+    if len(path)<depth:raise ValueError('Framing depth exceeds the selected hierarchy')
+    return [item for g in groups if hierarchy(g)[:depth]==path[:depth] for item in g['inputs']]
