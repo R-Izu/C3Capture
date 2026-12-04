@@ -18,6 +18,12 @@ import scene_groups
 from config_files import ensure_config
 
 
+def load_capture_job():
+    """Refresh the processing module in CloudCompare's persistent interpreter."""
+    import capture_job
+    return importlib.reload(capture_job)
+
+
 class Preview:
     def __init__(self,settings,member,groups=None):
         import pycc,cccorelib
@@ -33,7 +39,7 @@ class Preview:
         self.png=Path(self.tmp.name)/'frame.png'
         self.settings=settings
         try:
-            import capture_job
+            capture_job=load_capture_job()
             loaded=[]
             for item in settings['inputs']:
                 obj=capture_job._load_member(self.cc,item,settings['name'])
@@ -457,8 +463,7 @@ class CaptureViewer(QDialog):
         if not self.save_config():return
         self.busy=True;self.setEnabled(False)
         try:
-            import capture_job
-            importlib.reload(capture_job)
+            capture_job=load_capture_job()
             result=capture_job.capture(self.path)
             self.set_last_output(result)
             self.status.setText('撮影完了。実際の保存先: '+str(self.last_output))
