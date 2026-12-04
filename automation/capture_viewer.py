@@ -179,6 +179,9 @@ class CaptureViewer(QDialog):
         output=QHBoxLayout();self.output=QLineEdit()
         output.addWidget(self.output,1);self.button(output,'選択',self.choose_output)
         form.addRow('保存先',output)
+        self.save_stills=QCheckBox('回転区間の境界で静止画も保存')
+        self.keep_diagnostics=QCheckBox('診断用JSON・ログも保存')
+        form.addRow(self.save_stills);form.addRow(self.keep_diagnostics)
         self.duration=QLabel()
         left.addWidget(self.duration)
         right=QWidget();right_layout=QVBoxLayout(right);splitter.addWidget(right)
@@ -258,11 +261,11 @@ class CaptureViewer(QDialog):
             if axis.lower() not in ('x','y','z'):
                 axis=[float(v.strip()) for v in axis.split(',')]
             rotations.append({'axis':axis,'degrees':float(degrees),'seconds':float(seconds),'easing':{'なめらか':'smooth','一定':'linear'}.get(easing,easing),'space':'world'})
-        cfg.update(groups=[{'name':k,'inputs':v} for k,v in grouped.items()],rotations=rotations,
+        cfg.update(groups=[dict(name=k,inputs=v,**({'scene_group_path':g['scene_group_path']} if 'scene_group_path' in g else {})) for k,v in grouped.items() for g in [next((g for g in cfg['groups'] if g['name']==k),{})]],rotations=rotations,
                    width=self.width.value(),height=self.height.value(),fps=self.fps.value(),
                    initial_view={'yaw':self.yaw.value(),'pitch':self.pitch.value()},point_size=self.point.value(),
                    margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
-                   output_dir=self.output.text().strip())
+                   save_stills=self.save_stills.isChecked(),keep_diagnostics=self.keep_diagnostics.isChecked(),output_dir=self.output.text().strip())
         if not cfg['output_dir']:raise ValueError('保存先を指定してください')
         camera_plan.validate_config(cfg,self.path)
         return cfg
@@ -288,6 +291,7 @@ class CaptureViewer(QDialog):
                            (self.point,'point_size'),(self.margin,'margin'),(self.close_seconds,'loop_close_seconds')]:
             widget.setValue(cfg.get(key,widget.value()))
         self.yaw.setValue(cfg.get('initial_view',{}).get('yaw',0));self.pitch.setValue(cfg.get('initial_view',{}).get('pitch',25))
+        self.save_stills.setChecked(cfg.get('save_stills',False));self.keep_diagnostics.setChecked(cfg.get('keep_diagnostics',False))
         self.loop.setChecked(cfg.get('loop',True));self.output.setText(cfg['output_dir'])
         self.refresh_groups();self.update_duration()
 
@@ -343,6 +347,7 @@ class CaptureViewer(QDialog):
             if selected and not scopes:raise ValueError('CloudCompareのDB Treeで大グループまたは小グループを選択してください')
             groups,warnings=scene_groups.discover(cc.dbRootObject(),scopes)
             if not groups:raise ValueError('GT・input・predが揃うグループがありません。各点群またはその親の名前を確認してください')
+            self.config['groups']=groups
             self.inputs.blockSignals(True);self.inputs.setRowCount(0)
             for group in groups:
                 for item in group['inputs']:self.add_input_row(group['name'],item,group.get('enabled',True),group.get('warnings',[]))

@@ -1,4 +1,5 @@
 """Run from CloudCompare Python Plugin > File Runner; settings: job.json."""
+import shutil
 import hashlib
 import importlib
 import json
@@ -15,6 +16,7 @@ if str(HERE) not in sys.path:
 import camera_plan
 import video
 import scene_groups
+from output_layout import output_paths
 importlib.reload(camera_plan)
 importlib.reload(video)
 
@@ -69,13 +71,16 @@ def _capture(config_path, cc, run_state):
     if not out_root.is_absolute():
         out_root=cfg_path.parent/out_root
     out_root.mkdir(parents=True,exist_ok=True)
-    out=out_root/('run_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
-    out.mkdir()
-    run_state['out']=out
+    out=out_root.resolve()
+    destinations=output_paths(out,groups)
+    keep_diagnostics=config.get('keep_diagnostics',False)
+    state_dir=(out/'.capture_diagnostics'/datetime.now().strftime('%Y%m%d_%H%M%S_%f')) if keep_diagnostics else Path(tempfile.mkdtemp(prefix='cc-capture-state-'))
+    state_dir.mkdir(parents=True,exist_ok=True)
+    run_state['out']=state_dir
     manifest={'status':'running','config':config,'groups':[],'output_directory':str(out.absolute())}
     run_state['manifest']=manifest
     def checkpoint():
-        (out/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding='utf-8')
+        (state_dir/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding='utf-8')
     checkpoint()
     print('Capture output: '+str(out),flush=True)
     total=sum(len(g['path']['frames'])*len(g['inputs']) for g in groups)
@@ -105,8 +110,8 @@ def _capture(config_path, cc, run_state):
     with tempfile.TemporaryDirectory(prefix='cc-capture-') as tmp:
         png=Path(tmp)/'frame.png'
         for group in groups:
-            group_out=out/group['name']
-            group_out.mkdir()
+            group_out=state_dir/group['name']
+            group_out.mkdir(exist_ok=True)
             loaded=[]
             for item in group['inputs']:
                 update(group['name']+': loading '+item['label'],True)
@@ -153,13 +158,15 @@ def _capture(config_path, cc, run_state):
                     'video_seconds':group['path']['video_seconds'],
                     'closing_frames':group['path']['closing_frames'],'videos':[]}
             manifest['groups'].append(report)
-            (group_out/'camera_path.json').write_text(json.dumps(group['path'],indent=2))
+            if keep_diagnostics:(group_out/'camera_path.json').write_text(json.dumps(group['path'],indent=2))
             checkpoint()
             for item,obj in zip(group['inputs'],loaded):
                 _enable_only(root,[obj])
-                writer=video.VideoWriter(group_out/(item['label']+'.mp4'),group['fps'],
+                destination=destinations[(group['name'],item['label'])]
+                destination.parent.mkdir(parents=True,exist_ok=True)
+                writer=video.VideoWriter(destination,group['fps'],
                                          width,height,group.get('ffmpeg'),
-                                         on_wait=lambda:update('動画エンコーダーの応答を待っています',True))
+                                         on_wait=lambda:update('動画エンコーダーの応答を待っています',True),keep_diagnostics=keep_diagnostics)
                 first=None
                 first_hash=None
                 last_hash=None
@@ -185,8 +192,9 @@ def _capture(config_path, cc, run_state):
                             first_hash=hashlib.sha256(data).hexdigest()
                         if index==len(frames)-1:
                             last_hash=hashlib.sha256(data).hexdigest()
-                        if index in group['path']['stills']:
-                            (group_out/(item['label']+f'_view_{index:06d}.png')).write_bytes(data)
+                        if group.get('save_stills',False) and index in group['path']['stills']:
+                            still=destination.with_name(destination.stem+f'_view_{index:06d}.png')
+                            with still.open('xb') as handle:handle.write(data)
                         writer.write(data)
                         finished+=1
                     update(group['name']+'/'+item['label']+': 動画の検証・保存中',True)
@@ -201,7 +209,8 @@ def _capture(config_path, cc, run_state):
     manifest['status']='complete'
     checkpoint()
     (HERE/'last_capture_result.json').write_text(json.dumps({'output_directory':manifest['output_directory'],
-        'groups':[g['name'] for g in manifest['groups']]},indent=2,ensure_ascii=False),encoding='utf-8')
+        'groups':[]},indent=2,ensure_ascii=False),encoding='utf-8')
+    if not keep_diagnostics:shutil.rmtree(state_dir)
     print('Capture complete: '+str(out),flush=True)
     return manifest
 
@@ -230,6 +239,7 @@ def capture(config_path):
             manifest['status']='failed'
             manifest['error']=traceback.format_exc()
             (run_state['out']/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False))
+        if 'out' in run_state:print('Capture diagnostics retained: '+str(run_state['out']),flush=True)
         raise
     finally:
         try:
