@@ -194,6 +194,9 @@ class CaptureViewer(QDialog):
         output=QHBoxLayout();self.output=QLineEdit()
         output.addWidget(self.output,1);self.button(output,'選択',self.choose_output)
         form.addRow('保存先',output)
+        self.save_stills=QCheckBox('回転区間の境界で静止画も保存')
+        self.keep_diagnostics=QCheckBox('診断用JSON・ログも保存')
+        form.addRow(self.save_stills);form.addRow(self.keep_diagnostics)
         self.duration=QLabel()
         left.addWidget(self.duration)
         right=QWidget();right_layout=QVBoxLayout(right);splitter.addWidget(right)
@@ -277,7 +280,7 @@ class CaptureViewer(QDialog):
                    width=self.width.value(),height=self.height.value(),fps=self.fps.value(),
                    initial_view={'yaw':self.yaw.value(),'pitch':self.pitch.value()},point_size=self.point.value(),
                    framing_scope=self.framing_scope.currentData(),framing_depth=self.framing_depth.value(),margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
-                   output_dir=self.output.text().strip())
+                   save_stills=self.save_stills.isChecked(),keep_diagnostics=self.keep_diagnostics.isChecked(),output_dir=self.output.text().strip())
         if not cfg['output_dir']:raise ValueError('保存先を指定してください')
         camera_plan.validate_config(cfg,self.path)
         return cfg
@@ -304,6 +307,7 @@ class CaptureViewer(QDialog):
             widget.setValue(cfg.get(key,widget.value()))
         self.yaw.setValue(cfg.get('initial_view',{}).get('yaw',0));self.pitch.setValue(cfg.get('initial_view',{}).get('pitch',25))
         self.framing_scope.setCurrentIndex(max(0,self.framing_scope.findData(cfg.get('framing_scope','group'))));self.framing_depth.setValue(cfg.get('framing_depth',1))
+        self.save_stills.setChecked(cfg.get('save_stills',False));self.keep_diagnostics.setChecked(cfg.get('keep_diagnostics',False))
         self.loop.setChecked(cfg.get('loop',True));self.output.setText(cfg['output_dir'])
         self.refresh_groups();self.update_duration()
 
