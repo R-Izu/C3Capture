@@ -11,15 +11,20 @@ from PyQt5.QtCore import Qt, QTimer, QUrl
 from PyQt5.QtGui import QImage, QPixmap, QDesktopServices
 from PyQt5.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,
     QLabel,QPushButton,QLineEdit,QSpinBox,QDoubleSpinBox,QCheckBox,QComboBox,
-    QTableWidget,QTableWidgetItem,QHeaderView,QFileDialog,QMessageBox,QSplitter)
+    QTableWidget,QTableWidgetItem,QTreeWidget,QTreeWidgetItem,QHeaderView,QFileDialog,QMessageBox,QSplitter)
 
 import camera_plan
 import scene_groups
 from config_files import ensure_config
 
 
+def load_capture_job():
+    import capture_job
+    return importlib.reload(capture_job)
+
+
 class Preview:
-    def __init__(self,settings,member):
+    def __init__(self,settings,member,groups=None):
         import pycc,cccorelib
         self.cc=pycc.GetGUIInstance()
         self.w=self.cc.getActiveGLWindow()
@@ -33,17 +38,12 @@ class Preview:
         self.png=Path(self.tmp.name)/'frame.png'
         self.settings=settings
         try:
-            import capture_job
+            capture_job=load_capture_job()
             loaded=[]
             for item in settings['inputs']:
                 obj=capture_job._load_member(self.cc,item,settings['name'])
                 loaded.append(obj)
-            capture_job._enable_only(self.root,loaded)
-            boxes=[obj.getDisplayBB_recursive(False,self.w) for obj in loaded]
-            if any(not bb.isValid() for bb in boxes):
-                raise ValueError('空の点群があります')
-            bounds=[[min(bb.minCorner()[i] for bb in boxes) for i in range(3)],
-                    [max(bb.maxCorner()[i] for bb in boxes) for i in range(3)]]
+            bounds=capture_job.framing_bounds(self.cc,groups or [settings],settings,settings['inputs'][member],self.w)
             bbox=pycc.ccBBox(cccorelib.CCVector3(*bounds[0]),cccorelib.CCVector3(*bounds[1]),True)
             factor=min(640/settings['width'],360/settings['height'],1)
             self.width=max(2,2*round(settings['width']*factor/2))
@@ -132,19 +132,28 @@ class CaptureViewer(QDialog):
         self.editor=QWidget()
         left=QVBoxLayout(self.editor)
         splitter.addWidget(self.editor)
-        left.addWidget(QLabel('点群のグループ（同じグループ名の行をまとめて撮影）'))
+        left.addWidget(QLabel('撮影対象（グループで一括選択、各点群を個別の動画に保存）'))
         self.inputs=QTableWidget(0,3)
-        self.inputs.setHorizontalHeaderLabels(['グループ','名前（input / pred / gt）','点群ファイル'])
+        self.inputs.setHorizontalHeaderLabels(['グループ','点群名','点群ファイル'])
         self.inputs.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         self.inputs.setColumnWidth(0,210)
         self.inputs.setColumnWidth(1,100)
         self.inputs.setMaximumHeight(180)
-        left.addWidget(self.inputs)
+        self.inputs.hide()
+        self.tree=QTreeWidget()
+        self.tree.setHeaderLabels(['撮影する点群','参照先'])
+        self.tree.setMaximumHeight(260)
+        self.tree.itemChanged.connect(self.tree_changed)
+        left.addWidget(self.tree)
+        self.selection_count=QLabel()
+        left.addWidget(self.selection_count)
         actions=QHBoxLayout()
         self.button(actions,'DB Tree全体を取り込む',lambda:self.import_scene(False))
         self.button(actions,'選択中のグループを取り込む',lambda:self.import_scene(True))
+        self.button(actions,'全選択',lambda:self.select_all(True))
+        self.button(actions,'全解除',lambda:self.select_all(False))
         self.button(actions,'点群を追加',self.add_files)
-        self.button(actions,'選択行を除く',lambda:self.remove_rows(self.inputs))
+        self.button(actions,'選択行を除く',self.remove_selected_clouds)
         left.addLayout(actions)
         left.addWidget(QLabel('回転区間 — 全グループ共通。軸は x / y / z または 1,1,1'))
         self.rotations=QTableWidget(0,4)
@@ -173,6 +182,12 @@ class CaptureViewer(QDialog):
         for text,widget in [('初期yaw',self.yaw),('pitch',self.pitch),('点サイズ',self.point),('余白倍率',self.margin)]:
             initial.addWidget(QLabel(text));initial.addWidget(widget)
         form.addRow('画角・表示',initial)
+        scope_row=QHBoxLayout()
+        self.framing_scope=QComboBox()
+        for label,value in [('小グループ内で共通','group'),('各点群','cloud'),('祖先グループ内で共通','ancestor'),('選択した全点群で共通','all')]:self.framing_scope.addItem(label,value)
+        self.framing_depth=number(1,1,100)
+        scope_row.addWidget(self.framing_scope);scope_row.addWidget(QLabel('祖先の階層（先頭=1）'));scope_row.addWidget(self.framing_depth)
+        form.addRow('画角の共有範囲',scope_row)
         closing=QHBoxLayout()
         self.loop=QCheckBox('先頭と末尾を一致させる');self.loop.setChecked(True)
         self.close_seconds=number(2,0.1,600,2)
@@ -181,6 +196,9 @@ class CaptureViewer(QDialog):
         output=QHBoxLayout();self.output=QLineEdit()
         output.addWidget(self.output,1);self.button(output,'選択',self.choose_output)
         form.addRow('保存先',output)
+        self.save_stills=QCheckBox('回転区間の境界で静止画も保存')
+        self.keep_diagnostics=QCheckBox('診断用JSON・ログも保存')
+        form.addRow(self.save_stills);form.addRow(self.keep_diagnostics)
         self.duration=QLabel()
         left.addWidget(self.duration)
         right=QWidget();right_layout=QVBoxLayout(right);splitter.addWidget(right)
@@ -260,11 +278,11 @@ class CaptureViewer(QDialog):
             if axis.lower() not in ('x','y','z'):
                 axis=[float(v.strip()) for v in axis.split(',')]
             rotations.append({'axis':axis,'degrees':float(degrees),'seconds':float(seconds),'easing':{'なめらか':'smooth','一定':'linear'}.get(easing,easing),'space':'world'})
-        cfg.update(groups=[{'name':k,'inputs':v} for k,v in grouped.items()],rotations=rotations,
+        cfg.update(groups=[dict({key:value for key,value in next((g for g in cfg['groups'] if g['name']==k),{}).items() if key=='scene_group_path'},name=k,inputs=v) for k,v in grouped.items()],rotations=rotations,
                    width=self.width.value(),height=self.height.value(),fps=self.fps.value(),
                    initial_view={'yaw':self.yaw.value(),'pitch':self.pitch.value()},point_size=self.point.value(),
-                   margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
-                   output_dir=self.output.text().strip())
+                   framing_scope=self.framing_scope.currentData(),framing_depth=self.framing_depth.value(),margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
+                   save_stills=self.save_stills.isChecked(),keep_diagnostics=self.keep_diagnostics.isChecked(),output_dir=self.output.text().strip())
         if not cfg['output_dir']:raise ValueError('保存先を指定してください')
         camera_plan.validate_config(cfg,self.path)
         return cfg
@@ -290,29 +308,76 @@ class CaptureViewer(QDialog):
                            (self.point,'point_size'),(self.margin,'margin'),(self.close_seconds,'loop_close_seconds')]:
             widget.setValue(cfg.get(key,widget.value()))
         self.yaw.setValue(cfg.get('initial_view',{}).get('yaw',0));self.pitch.setValue(cfg.get('initial_view',{}).get('pitch',25))
+        self.framing_scope.setCurrentIndex(max(0,self.framing_scope.findData(cfg.get('framing_scope','group'))));self.framing_depth.setValue(cfg.get('framing_depth',1))
+        self.save_stills.setChecked(cfg.get('save_stills',False));self.keep_diagnostics.setChecked(cfg.get('keep_diagnostics',False))
         self.loop.setChecked(cfg.get('loop',True));self.output.setText(cfg['output_dir'])
         self.refresh_groups();self.update_duration()
 
     def refresh_groups(self,*args):
         self.stop_preview()
-        changed=args[0] if args else None
-        if isinstance(changed,QTableWidgetItem) and changed.column()==0:
-            self.inputs.blockSignals(True)
-            for row in range(self.inputs.rowCount()):
-                item=self.inputs.item(row,0)
-                if item and item.text()==changed.text():item.setCheckState(changed.checkState())
-            self.inputs.blockSignals(False)
         old=self.group.currentText();self.group.blockSignals(True);self.group.clear()
         names=list(dict.fromkeys(row[0] for i,row in enumerate(self.rows(self.inputs))
                                  if row[0] and self.inputs.item(i,0).checkState()!=Qt.Unchecked))
         self.group.addItems(names)
+        count=sum(self.inputs.item(row,0).checkState()!=Qt.Unchecked for row in range(self.inputs.rowCount()))
+        self.selection_count.setText(f'選択中: {len(names)}グループ / {count}点群 — 作成する動画: {count}本')
         if old in names:self.group.setCurrentText(old)
         self.group.blockSignals(False);self.refresh_members()
+        if not getattr(self,'_updating_tree',False):self.rebuild_tree()
 
     def refresh_members(self,*args):
         self.stop_preview()
         self.member.clear()
-        self.member.addItems([row[1] for row in self.rows(self.inputs) if row[0]==self.group.currentText()])
+        self.member.addItems([row[1] for i,row in enumerate(self.rows(self.inputs)) if row[0]==self.group.currentText() and self.inputs.item(i,0).checkState()!=Qt.Unchecked])
+
+    def rebuild_tree(self):
+        self.tree.blockSignals(True);self.tree.clear()
+        branches={}
+        for row,(name,label,reference) in enumerate(self.rows(self.inputs)):
+            group=next((g for g in self.config['groups'] if g['name']==name),{})
+            path=group.get('scene_group_path') or [name]
+            parent=self.tree.invisibleRootItem()
+            for depth,part in enumerate(path):
+                key=tuple(path[:depth+1])
+                if key not in branches:
+                    item=QTreeWidgetItem(parent,[part])
+                    item.setFlags(item.flags()|Qt.ItemIsUserCheckable|Qt.ItemIsTristate)
+                    branches[key]=item
+                parent=branches[key]
+            leaf=QTreeWidgetItem(parent,[label,reference])
+            leaf.setData(0,Qt.UserRole,row)
+            leaf.setFlags(leaf.flags()|Qt.ItemIsUserCheckable)
+            leaf.setCheckState(0,self.inputs.item(row,0).checkState())
+        self.tree.expandAll();self.tree.blockSignals(False)
+
+    def tree_changed(self,*args):
+        self.inputs.blockSignals(True)
+        def sync(item):
+            row=item.data(0,Qt.UserRole)
+            if row is not None:self.inputs.item(row,0).setCheckState(item.checkState(0))
+            for i in range(item.childCount()):sync(item.child(i))
+        sync(self.tree.invisibleRootItem())
+        self.inputs.blockSignals(False)
+        self._updating_tree=True
+        try:self.refresh_groups();self.update_duration()
+        finally:self._updating_tree=False
+
+    def select_all(self,checked):
+        self.inputs.blockSignals(True)
+        for row in range(self.inputs.rowCount()):
+            self.inputs.item(row,0).setCheckState(Qt.Checked if checked else Qt.Unchecked)
+        self.inputs.blockSignals(False);self.refresh_groups();self.update_duration()
+
+    def remove_selected_clouds(self):
+        rows=set()
+        def collect(item):
+            row=item.data(0,Qt.UserRole)
+            if row is not None:rows.add(row)
+            for i in range(item.childCount()):collect(item.child(i))
+        for item in self.tree.selectedItems():collect(item)
+        self.inputs.blockSignals(True)
+        for row in sorted(rows,reverse=True):self.inputs.removeRow(row)
+        self.inputs.blockSignals(False);self.refresh_groups();self.update_duration()
 
     def update_duration(self,*args):
         try:
@@ -344,7 +409,8 @@ class CaptureViewer(QDialog):
             scopes=[obj.getUniqueID() for obj in cc.getSelectedEntities()] if selected else None
             if selected and not scopes:raise ValueError('CloudCompareのDB Treeで大グループまたは小グループを選択してください')
             groups,warnings=scene_groups.discover(cc.dbRootObject(),scopes)
-            if not groups:raise ValueError('GT・input・predが揃うグループがありません。各点群またはその親の名前を確認してください')
+            if not groups:raise ValueError('撮影できる点群がありません。DB Treeを確認してください')
+            self.config['groups']=groups
             self.inputs.blockSignals(True);self.inputs.setRowCount(0)
             for group in groups:
                 for item in group['inputs']:self.add_input_row(group['name'],item,group.get('enabled',True),group.get('warnings',[]))
@@ -408,7 +474,7 @@ class CaptureViewer(QDialog):
         try:
             groups=camera_plan.validate_config(self.current_config(),self.path)
             group=next(g for g in groups if g['name']==self.group.currentText())
-            self.preview=Preview(group,max(0,self.member.currentIndex()))
+            self.preview=Preview(group,max(0,self.member.currentIndex()),groups)
             self.editor.setEnabled(False);self.group.setEnabled(False);self.member.setEnabled(False)
             self.render.setEnabled(False)
             self.started=time.monotonic();self.last_frame=-1
@@ -456,8 +522,7 @@ class CaptureViewer(QDialog):
         if not self.save_config():return
         self.busy=True;self.setEnabled(False)
         try:
-            import capture_job
-            importlib.reload(capture_job)
+            capture_job=load_capture_job()
             result=capture_job.capture(self.path)
             self.set_last_output(result)
             self.status.setText('撮影完了。実際の保存先: '+str(self.last_output))
