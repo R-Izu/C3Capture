@@ -27,6 +27,7 @@ def _children(root):
 
 def _enable_only(root, objects):
     scene_groups.isolate(root,objects)
+    scene_groups.clear_selection(root)
 
 
 def _load_member(cc,item,name):
@@ -229,6 +230,7 @@ def capture(config_path):
         raise RuntimeError('Run from the GUI Python File Runner')
     root=cc.dbRootObject()
     states=scene_groups.snapshot(root)
+    selection=scene_groups.selection_snapshot(root)
     w=cc.getActiveGLWindow()
     saved=pycc.cc2DViewportObject('Camera before capture')
     saved.setParameters(w.getViewportParameters())
@@ -253,6 +255,7 @@ def capture(config_path):
                 if obj.getUniqueID() not in original_ids and obj.hasMetaData('codex.capture.source'):
                     obj.setEnabled(True)
             scene_groups.restore(states)
+            scene_groups.restore_selection(selection)
             w.setViewportParameters(saved.getParameters())
             w.setPivotVisibility(pivot)
             w.setClippingPlanesEnabled(clipping)

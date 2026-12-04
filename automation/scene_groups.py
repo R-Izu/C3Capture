@@ -112,6 +112,18 @@ def snapshot(root):
     return [(node,node.isEnabled(),node.isVisible()) for node,_ in walk(root)]
 
 
+def selection_snapshot(root):
+    return [(node,node.isSelected()) for node,_ in walk(root)]
+
+
+def clear_selection(root):
+    for node,_ in walk(root):node.setSelected(False)
+
+
+def restore_selection(states):
+    for node,selected in states:node.setSelected(selected)
+
+
 def restore(states):
     for node,enabled,visible in states:
         node.setEnabled(enabled);node.setVisible(visible)

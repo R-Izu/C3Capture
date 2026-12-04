@@ -30,6 +30,7 @@ class Preview:
         self.w=self.cc.getActiveGLWindow()
         self.root=self.cc.dbRootObject()
         self.states=scene_groups.snapshot(self.root)
+        self.selection=scene_groups.selection_snapshot(self.root)
         self.saved=pycc.cc2DViewportObject('Before preview')
         self.saved.setParameters(self.w.getViewportParameters())
         self.pivot=self.w.getPivotVisibility()
@@ -92,6 +93,7 @@ class Preview:
             if obj.getUniqueID() not in original and obj.hasMetaData('codex.capture.source'):
                 obj.setEnabled(True)
         scene_groups.restore(self.states)
+        scene_groups.restore_selection(self.selection)
         self.w.setViewportParameters(self.saved.getParameters())
         self.w.setPivotVisibility(self.pivot)
         self.w.setClippingPlanesEnabled(self.clipping)
