@@ -1,6 +1,6 @@
 import tempfile,unittest
 from pathlib import Path
-from directory_input import directory_groups
+from c3capture.directory_input import directory_groups
 
 class DirectoryTests(unittest.TestCase):
     def test_preserves_nested_names_without_roles(self):

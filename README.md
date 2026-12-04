@@ -115,14 +115,16 @@ D:\renders\
 
 選択した各点群について1本ずつ作成します。実行日時のフォルダは挟みません。静止画を選ぶと回転区間境界のPNG、診断保存を選ぶとJSON・ログも残します。既存動画は上書きしないため、再撮影では別の保存先を選んでください。
 
-詳細は [操作・設定仕様](automation/README.md) を参照してください。
+詳細は [操作・設定仕様](docs/reference/capture-settings.md) を参照してください。
+
+エラーの対処方法や構成・検証手順は [ドキュメント一覧](docs/README.md) にあります。
 
 ## 検証とローカルファイル
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m unittest discover -s automation -p "test_*.py"
-python automation/verify_video_pipeline.py
+python -m unittest discover -s tests -t . -p "test_*.py"
+python -m tests.integration.verify_video_pipeline
 ```
 
 ユニットテストにはCloudCompare本体は不要です。最後のコマンドはFFmpegでH.264動画の生成・全デコード・上書き保護を検証します。点群描画・設定画面はCloudCompare内での確認も必要です。デモデータを作る場合は `python automation/prepare_demo.py` を実行します。

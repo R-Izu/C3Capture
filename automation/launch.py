@@ -12,7 +12,7 @@ def main():
     if args.input_dir and (args.script or args.no_viewer):parser.error('--input-dir requires the capture viewer')
     root = Path(__file__).resolve().parent.parent
     (root/'outputs').mkdir(exist_ok=True)
-    from config_files import ensure_config
+    from c3capture.config_files import ensure_config
     ensure_config(root/'automation'/'job.json')
     exe = Path(args.exe)
     if not exe.is_file():
@@ -35,8 +35,8 @@ def main():
                 raise RuntimeError('Could not register capture plugin directory')
         env['CC_CAPTURE_VIEWER']='1'
         if args.input_dir:
-            from directory_input import directory_groups
-            from friendly_errors import UserError, describe_error
+            from c3capture.directory_input import directory_groups
+            from c3capture.friendly_errors import UserError, describe_error
             try:
                 directory_groups(args.input_dir)
             except (OSError, UserError) as error:

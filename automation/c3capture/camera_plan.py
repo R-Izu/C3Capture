@@ -1,7 +1,7 @@
 """CloudCompare-independent camera geometry and validated capture configuration."""
 import math
 from pathlib import Path
-from friendly_errors import UserError
+from c3capture.friendly_errors import UserError
 
 
 def finite(value):

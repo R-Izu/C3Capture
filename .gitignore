@@ -5,6 +5,8 @@
 /testdata/
 /outputs/
 /local/
+# Private review material. Keep these paths out of tracked documentation.
+/docs/pr-drafts/
 /automation/*.json
 !/automation/job.example.json
 *.local.json

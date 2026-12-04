@@ -3,8 +3,9 @@ import importlib,json,sys
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 if str(HERE) not in sys.path:sys.path.insert(0,str(HERE))
-from config_files import ensure_config
-import pycc,scene_groups,camera_plan,capture_viewer
+from c3capture.config_files import ensure_config
+import pycc,capture_viewer
+from c3capture import scene_groups,camera_plan
 importlib.reload(scene_groups);importlib.reload(camera_plan);importlib.reload(capture_viewer)
 cc=pycc.GetGUIInstance()
 if cc is None:raise RuntimeError('Run within the currently open CloudCompare GUI')

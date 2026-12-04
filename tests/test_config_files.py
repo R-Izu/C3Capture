@@ -3,7 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from config_files import ensure_config
+from c3capture.config_files import ensure_config
 
 class ConfigFilesTests(unittest.TestCase):
     def test_bootstrap_example_and_preserve_existing(self):

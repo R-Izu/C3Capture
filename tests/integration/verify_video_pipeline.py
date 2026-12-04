@@ -3,9 +3,10 @@ import io
 import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw
-from video import VideoWriter
+import tests  # Initialize the source path for module execution.
+from c3capture.video import VideoWriter
 
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parents[2]
 (root/'outputs').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=root/'outputs') as tmp:
     path = Path(tmp)/'encoder_check.mp4'
