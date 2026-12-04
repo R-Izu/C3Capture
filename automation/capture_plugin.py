@@ -22,7 +22,17 @@ class _Starter(QObject):
         import traceback
         try:
             import capture_viewer
-            capture_viewer.show_viewer(Path(__file__).parent/'job.json')
+            config_path=Path(__file__).parent/'job.json'
+            directory=os.environ.pop('CC_CAPTURE_INPUT_DIR',None)
+            if directory:
+                import json
+                from directory_input import directory_groups,load_directory_scene
+                from config_files import ensure_config
+                config=json.loads(ensure_config(config_path).read_text(encoding='utf-8-sig'))
+                config['groups']=load_directory_scene(pycc.GetGUIInstance(),directory_groups(directory))
+                config_path=config_path.with_name('job_directory.json')
+                config_path.write_text(json.dumps(config,indent=2,ensure_ascii=False),encoding='utf-8')
+            capture_viewer.show_viewer(config_path)
         except Exception:
             Path(__file__).parent.parent.joinpath('outputs/viewer_startup_error.txt').write_text(traceback.format_exc())
 

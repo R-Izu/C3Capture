@@ -59,10 +59,17 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(segment['easing'],'linear')
     def test_group_checkbox_excludes_whole_group(self):
         from PyQt5.QtCore import Qt
-        self.viewer.inputs.item(0,0).setCheckState(Qt.Unchecked)
+        self.viewer.tree.topLevelItem(0).setCheckState(0,Qt.Unchecked)
         cfg=self.viewer.current_config()
         self.assertEqual(len(cfg['groups']),1)
         self.assertEqual(cfg['groups'][0]['name'],'second_group')
+
+    def test_individual_selection_and_select_all(self):
+        from PyQt5.QtCore import Qt
+        self.viewer.tree.topLevelItem(0).child(0).setCheckState(0,Qt.Unchecked)
+        self.assertEqual(len(self.viewer.current_config()['groups'][0]['inputs']),2)
+        self.viewer.select_all(True)
+        self.assertEqual(len(self.viewer.current_config()['groups'][0]['inputs']),3)
 
     def test_scene_references_survive_save_without_source_files(self):
         cfg=self.viewer.current_config()

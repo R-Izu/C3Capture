@@ -16,7 +16,8 @@ def _process_options(cwd):
 
 
 class VideoWriter:
-    def __init__(self,output,fps,width,height,ffmpeg=None,on_wait=None,pipe_timeout=20):
+    def __init__(self,output,fps,width,height,ffmpeg=None,on_wait=None,pipe_timeout=20,keep_diagnostics=False):
+        self.keep_diagnostics=keep_diagnostics
         self.output=Path(output).absolute()
         if self.output.exists():raise FileExistsError(self.output)
         if fps<=0 or min(width,height)<=0 or width%2 or height%2:
@@ -105,8 +106,9 @@ class VideoWriter:
             else:
                 os.link(partial,self.output)
                 partial.unlink()
-            Path(str(self.output)+'.verified.json').write_text(json.dumps(report,indent=2))
-            shutil.copyfile(self.local_log,str(self.output)+'.ffmpeg.log')
+            if self.keep_diagnostics:
+                Path(str(self.output)+'.verified.json').write_text(json.dumps(report,indent=2))
+                shutil.copyfile(self.local_log,str(self.output)+'.ffmpeg.log')
         except BaseException as error:
             raise RuntimeError('Could not publish the video. Validated local video retained at: '+
                                str(self.local_video)) from error
