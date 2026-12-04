@@ -2,6 +2,7 @@
 import copy
 import importlib
 import json
+from friendly_errors import UserError, describe_error, show_error
 import math
 import tempfile
 import time
@@ -63,7 +64,7 @@ class Preview:
             self.zoom=max(self.width/size.width(),self.height/size.height())*1.002
             capture_job._enable_only(self.root,[loaded[member]])
             if not self.w.renderToFile(str(self.png),self.zoom,True,False):
-                raise RuntimeError('プレビューを描画できません')
+                raise UserError('プレビューを描画できません。3D画面を表示し、解像度を下げて再試行してください。')
             self.rendered=QImage(str(self.png)).size()
             self.world_width=fit['world_per_pixel']*self.rendered.width()
         except BaseException:
@@ -78,10 +79,10 @@ class Preview:
         self.w.setCameraFocalToFitWidth(self.world_width)
         self.cc.redrawAll()
         if not self.w.renderToFile(str(self.png),self.zoom,True,False):
-            raise RuntimeError('プレビューを描画できません')
+            raise UserError('プレビューを描画できません。3D画面を表示し、解像度を下げて再試行してください。')
         image=QImage(str(self.png))
         if image.size()!=self.rendered:
-            raise RuntimeError('プレビュー中に3D画面の大きさが変わりました。再開してください')
+            raise UserError('プレビュー中に3D画面の大きさが変わりました。画面サイズを固定して再開してください。')
         from preview_axes import draw_axes
         cropped=QImage.fromData(capture_job._png_bytes(image,self.width,self.height),'PNG')
         return draw_axes(cropped,frame)
@@ -293,7 +294,7 @@ class CaptureViewer(QDialog):
                    initial_view={'yaw':self.yaw.value(),'pitch':self.pitch.value()},point_size=self.point.value(),
                    framing_scope=self.framing_scope.currentData(),framing_depth=self.framing_depth.value(),margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
                    save_stills=self.save_stills.isChecked(),keep_diagnostics=self.keep_diagnostics.isChecked(),output_dir=self.output.text().strip())
-        if not cfg['output_dir']:raise ValueError('保存先を指定してください')
+        if not cfg['output_dir']:raise UserError('保存先を指定してください。')
         camera_plan.validate_config(cfg,self.path)
         return cfg
 
@@ -395,7 +396,7 @@ class CaptureViewer(QDialog):
             self.duration.setText(f'共通経路 {path["interval_seconds"]:.2f}秒 / 動画 {path["video_seconds"]:.2f}秒 '
                                   f'/ {len(path["frames"])}フレーム（戻り区間を含む）')
         except (ValueError,KeyError,TypeError,OSError) as error:
-            self.duration.setText('設定を確認: '+str(error))
+            self.duration.setText(describe_error(error, '設定の検証'))
 
     @staticmethod
     def scene_text(item):
@@ -419,7 +420,7 @@ class CaptureViewer(QDialog):
             scopes=[obj.getUniqueID() for obj in cc.getSelectedEntities()] if selected else None
             if selected and not scopes:raise ValueError('CloudCompareのDB Treeで大グループまたは小グループを選択してください')
             groups,warnings=scene_groups.discover(cc.dbRootObject(),scopes)
-            if not groups:raise ValueError('撮影できる点群がありません。DB Treeを確認してください')
+            if not groups:raise UserError('撮影できる点群がありません。DB Treeを確認してください。')
             self.config['groups']=groups
             self.inputs.blockSignals(True);self.inputs.setRowCount(0)
             for group in groups:
@@ -430,7 +431,7 @@ class CaptureViewer(QDialog):
                                 +' チェックを外したグループは撮影しません。'
                                 + (f' 要確認: {len(warnings)}件（ファイルID不一致など）' if warnings else ''))
         except Exception as error:
-            self.inputs.blockSignals(False);self.error(error)
+            self.inputs.blockSignals(False);self.error(error, '点群の取り込み')
 
     def add_files(self):
         files,_=QFileDialog.getOpenFileNames(self,'点群を追加',str(self.path.parent),'点群 (*.ply *.pcd *.las *.laz *.xyz *.bin *.e57);;全ファイル (*)')
@@ -494,7 +495,7 @@ class CaptureViewer(QDialog):
             self.render.setEnabled(False)
             self.started=time.monotonic();self.last_frame=-1
             self.timer.start(33);self.tick()
-        except Exception as error:self.stop_preview();self.error(error)
+        except Exception as error:self.stop_preview();self.error(error, 'プレビュー')
 
     def tick(self):
         if self.preview is None:return
@@ -508,7 +509,7 @@ class CaptureViewer(QDialog):
                 self.last_frame=index
                 self.status.setText(f'プレビュー {index/settings["fps"]:.2f} / {settings["path"]["interval_seconds"]:.2f}秒')
             if index==len(frames)-1:self.stop_preview()
-        except Exception as error:self.stop_preview();self.error(error)
+        except Exception as error:self.stop_preview();self.error(error, 'プレビュー')
 
     def stop_preview(self,*args):
         self.timer.stop()
@@ -546,11 +547,12 @@ class CaptureViewer(QDialog):
             saved.setValue('last_output_dir',str(path.resolve()));saved.sync()
             self.set_last_output(result)
             self.status.setText('撮影完了。実際の保存先: '+str(self.last_output))
-        except Exception as error:self.error(error)
+        except Exception as error:self.error(error, '撮影')
         finally:self.busy=False;self.setEnabled(True)
 
-    def error(self,error):
-        self.status.setText(str(error));QMessageBox.warning(self,'設定・撮影の確認',str(error))
+    def error(self, error, operation='設定の読み込み・保存'):
+        self.status.setText(describe_error(error, operation))
+        show_error(error, operation, self)
 
     def reject(self):
         if self.busy:return

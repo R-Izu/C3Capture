@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from friendly_errors import UserError
 
 
 def _process_options(cwd):
@@ -23,7 +24,7 @@ class VideoWriter:
         if fps<=0 or min(width,height)<=0 or width%2 or height%2:
             raise ValueError('fps must be positive; dimensions must be positive even integers')
         executable=ffmpeg or shutil.which('ffmpeg')
-        if not executable:raise RuntimeError('FFmpeg is missing')
+        if not executable:raise UserError('FFmpegが見つかりません。FFmpegとffprobeを同じフォルダに置き、PATHに追加してください。')
         self.ffmpeg=str(Path(executable).absolute())
         self.output.parent.mkdir(parents=True,exist_ok=True)
         self.local_dir=Path(tempfile.mkdtemp(prefix='cc-video-'))
@@ -97,7 +98,10 @@ class VideoWriter:
         report=verify(self.local_video,self.count,self.ffmpeg)
         # All network filesystem work happens after encoding, on the caller's worker thread.
         partial=self.output.with_name(self.output.name+'.part')
-        if self.output.exists() or partial.exists():raise FileExistsError(self.output)
+        if self.output.exists():
+            raise FileExistsError(self.output)
+        if partial.exists():
+            raise FileExistsError(partial)
         try:
             with self.local_video.open('rb') as source,partial.open('xb') as dest:
                 shutil.copyfileobj(source,dest,1024*1024)
@@ -130,9 +134,9 @@ class VideoWriter:
 
 def verify(path,expected_frames=None,ffmpeg=None):
     ffmpeg=ffmpeg or shutil.which('ffmpeg')
-    if not ffmpeg:raise RuntimeError('FFmpeg is missing')
+    if not ffmpeg:raise UserError('FFmpegが見つかりません。FFmpegとffprobeを同じフォルダに置き、PATHに追加してください。')
     probe=Path(ffmpeg).with_name('ffprobe.exe' if Path(ffmpeg).suffix.lower()=='.exe' else 'ffprobe')
-    if not probe.is_file():raise RuntimeError('ffprobe is missing')
+    if not probe.is_file():raise UserError('ffprobeが見つかりません。FFmpegと同じフォルダにあることを確認してください。')
     options=_process_options(tempfile.gettempdir())
     result=subprocess.run([str(probe),'-v','error','-count_frames','-select_streams','v:0',
         '-show_entries','stream=codec_name,pix_fmt,width,height,nb_read_frames,r_frame_rate:format=duration',

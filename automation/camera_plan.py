@@ -1,6 +1,7 @@
 """CloudCompare-independent camera geometry and validated capture configuration."""
 import math
 from pathlib import Path
+from friendly_errors import UserError
 
 
 def finite(value):
@@ -146,7 +147,7 @@ def fit_sphere(bounds, width, height, margin):
 def validate_config(config, config_path):
     base = Path(config_path).resolve().parent
     if not config.get('groups'):
-        raise ValueError('groups must contain at least one group')
+        raise UserError('撮影する点群が選択されていません。対象を選択してください。')
     groups=[]
     for source in config['groups']:
         settings={k:v for k,v in config.items() if k!='groups'}
@@ -155,7 +156,7 @@ def validate_config(config, config_path):
         for field in ('width','height'):
             value=settings[field]
             if isinstance(value,bool) or not isinstance(value,int) or value<=0 or value%2:
-                raise ValueError(field+' must be a positive even integer')
+                raise UserError('撮影解像度の幅と高さに正の偶数を指定してください。')
         settings['fps']=finite(settings['fps'])
         settings['margin']=finite(settings.get('margin',1.12))
         settings['point_size']=finite(settings.get('point_size',2))
@@ -200,5 +201,5 @@ def framing_inputs(groups, group, member):
     def hierarchy(g):
         return g.get('scene_group_path') or g['inputs'][0].get('scene_path',[])[:-1] or [g['name']]
     path=hierarchy(group)
-    if len(path)<depth:raise ValueError('Framing depth exceeds the selected hierarchy')
+    if len(path)<depth:raise UserError('指定した階層番号が対象の階層より深いため、番号を小さくしてください。')
     return [item for g in groups if hierarchy(g)[:depth]==path[:depth] for item in g['inputs']]

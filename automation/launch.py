@@ -36,7 +36,11 @@ def main():
         env['CC_CAPTURE_VIEWER']='1'
         if args.input_dir:
             from directory_input import directory_groups
-            directory_groups(args.input_dir)  # Fail before opening CloudCompare.
+            from friendly_errors import UserError, describe_error
+            try:
+                directory_groups(args.input_dir)
+            except (OSError, UserError) as error:
+                parser.error(describe_error(error, '点群の検索') + '\n詳細: ' + str(error))
             env['CC_CAPTURE_INPUT_DIR']=str(Path(args.input_dir).expanduser().resolve())
     command = [str(exe)]
     if args.script:

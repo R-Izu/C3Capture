@@ -33,8 +33,10 @@ class _Starter(QObject):
                 config_path=config_path.with_name('job_directory.json')
                 config_path.write_text(json.dumps(config,indent=2,ensure_ascii=False),encoding='utf-8')
             capture_viewer.show_viewer(config_path)
-        except Exception:
+        except Exception as error:
             Path(__file__).parent.parent.joinpath('outputs/viewer_startup_error.txt').write_text(traceback.format_exc())
+            from friendly_errors import show_error
+            show_error(error, '点群の読み込み・設定画面の起動')
 
 
 class CapturePlugin(pycc.PythonPluginInterface):

@@ -9,6 +9,7 @@ import time
 import traceback
 from datetime import datetime
 from pathlib import Path
+from friendly_errors import UserError
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -139,7 +140,7 @@ def _capture(config_path, cc, run_state):
             base=saved.getParameters()
             size=w.getScreenSize()
             if min(size.width(),size.height())<=0:
-                raise RuntimeError('The 3D viewport must be visible')
+                raise UserError('CloudCompareの3D画面を表示してから撮影してください。')
             zoom=max(width/size.width(),height/size.height())*1.002
             if not w.renderToFile(str(png),zoom,True,False):
                 raise RuntimeError('Render resolution calibration failed')
@@ -148,7 +149,7 @@ def _capture(config_path, cc, run_state):
                 raise RuntimeError('Cannot read calibration image')
             rendered=(calibration.width(),calibration.height())
             if min(rendered[0]/width,rendered[1]/height)<1:
-                raise RuntimeError('Requested resolution could not be rendered')
+                raise UserError('指定の解像度で描画できません。幅と高さを下げて再試行してください。')
             desired_world_width=fit['world_per_pixel']*rendered[0]
             frames=group['path']['frames']
             report={'name':group['name'],'bounds':bounds,'fit':fit,
@@ -191,7 +192,7 @@ def _capture(config_path, cc, run_state):
                                 raise RuntimeError(f'Render failed at frame {index}')
                             image=QImage(str(png))
                             if (image.width(),image.height())!=rendered:
-                                raise RuntimeError('Viewport changed size during capture; retry')
+                                raise UserError('撮影中に3D画面のサイズが変わりました。画面サイズを固定して再試行してください。')
                             data=_png_bytes(image,width,height)
                         if index==0:
                             first=data
