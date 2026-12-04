@@ -9,8 +9,6 @@ CloudCompareで点群を選択し、共通の回転経路でプレビューし�
 - 回転軸・角度・秒数・解像度・fpsを指定し、XYZ軸付きプレビューで確認
 - シーン階層下に点群ごとのMP4を保存。既定では動画だけを残す
 
-> この説明はIssue #1〜#9を組み合わせた実装を対象とします。各機能は個別ブランチへpush済みで、mainへの統合前です。対応ブランチは末尾の表を参照してください。単独のブランチには他のIssueの機能は含まれません。
-
 ## 動作環境
 
 Windows・CloudCompare 2.13.2で検証しています。次を用意してください。
@@ -124,19 +122,3 @@ python automation/verify_video_pipeline.py
 ユニットテストにはCloudCompare本体は不要です。最後のコマンドはFFmpegでH.264動画の生成・全デコード・上書き保護を検証します。点群描画・設定画面はCloudCompare内での確認も必要です。デモデータを作る場合は `python automation/prepare_demo.py` を実行します。
 
 実点群、生成動画、ローカル設定JSON、実行ログはGit管理から除外します。ローカル設定には絶対パス等が含まれるため、公開しないでください。CloudCompare、PythonRuntime、FFmpeg、実点群は同梱しません。リポジトリの配布ライセンスは未設定です。
-
-## 機能と対応ブランチ
-
-統合順は **#1 → #4 → #2 → #3 → #5 → #6 → #9 → #8 → #7** です。各ブランチはmainから独立して作成しており、組み合わせる際に設定画面の競合解消が必要です。ローカルの `integration/issue-1-through-9` は全機能の確認用です。
-
-| Issue | 内容 | ブランチ |
-| --- | --- | --- |
-| #1 | 任意名・任意個数の点群検出 | `issue/1-generic-scene-groups` |
-| #4 | 階層表示・選択・動画本数 | `issue/4-hierarchy-selection` |
-| #2 | 共通画角の適用範囲 | `issue/2-framing-scope` |
-| #3 | ディレクトリ階層の読み込み | `issue/3-directory-entrypoint` |
-| #5 | 出力階層・任意の付属ファイル | `issue/5-output-layout` |
-| #6 | プレビューのXYZ軸 | `issue/6-preview-axes` |
-| #9 | 選択枠の非表示と復元 | `issue/9-hide-selection-boxes` |
-| #8 | 保存先の記憶 | `issue/8-remember-output-folder` |
-| #7 | 詳細設定の折りたたみ | `issue/7-simplify-settings` |
