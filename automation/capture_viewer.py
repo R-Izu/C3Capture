@@ -258,7 +258,7 @@ class CaptureViewer(QDialog):
             if axis.lower() not in ('x','y','z'):
                 axis=[float(v.strip()) for v in axis.split(',')]
             rotations.append({'axis':axis,'degrees':float(degrees),'seconds':float(seconds),'easing':{'なめらか':'smooth','一定':'linear'}.get(easing,easing),'space':'world'})
-        cfg.update(groups=[{'name':k,'inputs':v} for k,v in grouped.items()],rotations=rotations,
+        cfg.update(groups=[dict(name=k,inputs=v,scene_group_path=next((g.get('scene_group_path',[]) for g in cfg['groups'] if g['name']==k),[])) for k,v in grouped.items()],rotations=rotations,
                    width=self.width.value(),height=self.height.value(),fps=self.fps.value(),
                    initial_view={'yaw':self.yaw.value(),'pitch':self.pitch.value()},point_size=self.point.value(),
                    margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
