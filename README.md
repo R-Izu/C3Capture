@@ -1,4 +1,12 @@
-# ClaudeCompare
+# C³
+
+<img src="assets/branding/C3CloudCompareCapture.png" alt="C³ ロゴ" width="180">
+
+**Cloud Compare Capture**
+
+C³は、CloudCompare上で点群を撮影する独立プロジェクトです。共通の画角と回転条件で複数の点群を比較撮影できます。CloudCompareの公式プロジェクトや公式プラグインではありません。
+
+名前の由来は Cloud（点群）、Compare（比較）、Capture（撮影）です。³は三つの要素と、点群が扱う三次元空間を表します。コーディングエージェントからの利用も想定しています。
 
 CloudCompareで点群を選択し、共通の回転経路でプレビューして、点群ごとのMP4を作るPythonツールです。静止画の保存も選択できます。
 

@@ -97,7 +97,7 @@ def _capture(config_path, cc, run_state):
     total=sum(len(g['path']['frames'])*len(g['inputs']) for g in groups)
     progress=QProgressDialog('Loading groups','Cancel',0,total)
     run_state['progress']=progress
-    progress.setWindowTitle('CloudCompare capture')
+    progress.setWindowTitle('C³ — 点群撮影')
     progress.setWindowModality(Qt.ApplicationModal)
     progress.setMinimumDuration(0)
     progress.setAutoClose(False)

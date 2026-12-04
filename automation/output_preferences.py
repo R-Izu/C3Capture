@@ -3,7 +3,13 @@ from pathlib import Path
 
 def preferences():
     from PyQt5.QtCore import QSettings
-    return QSettings('ClaudeCompare','Capture')
+    settings = QSettings('C3Capture', 'Capture')
+    if not settings.contains('last_output_dir'):
+        legacy = QSettings('ClaudeCompare', 'Capture')
+        previous = legacy.value('last_output_dir', '', type=str)
+        if previous:
+            settings.setValue('last_output_dir', previous)
+    return settings
 
 def picker_start(current,last,base):
     candidates=[]

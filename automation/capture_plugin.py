@@ -47,7 +47,7 @@ class CapturePlugin(pycc.PythonPluginInterface):
             self.starter.requested.emit()
 
     def getActions(self):
-        return [pycc.Action(name='点群撮影の設定',target=self.open)]
+        return [pycc.Action(name='C³ — 点群撮影の設定',target=self.open)]
 
     def open(self):
         import capture_viewer
