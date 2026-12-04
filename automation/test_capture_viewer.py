@@ -17,8 +17,9 @@ class ViewerTests(unittest.TestCase):
         cfg=json.loads(origin.read_text(encoding='utf-8-sig'))
         for group in cfg['groups']:
             for item in group['inputs']:
-                path=Path(item['path'])
-                item['path']=str(path if path.is_absolute() else (origin.parent/path).resolve())
+                path=Path(self.temp.name)/Path(item['path']).name
+                path.touch()
+                item['path']=str(path)
         cfg['groups']=cfg['groups'][:1]
         other=copy.deepcopy(cfg['groups'][0]);other['name']='second_group'
         other['rotations']=[{'axis':'z','degrees':90,'seconds':1}]
