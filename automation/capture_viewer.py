@@ -18,8 +18,13 @@ import scene_groups
 from config_files import ensure_config
 
 
+def load_capture_job():
+    import capture_job
+    return importlib.reload(capture_job)
+
+
 class Preview:
-    def __init__(self,settings,member):
+    def __init__(self,settings,member,groups=None):
         import pycc,cccorelib
         self.cc=pycc.GetGUIInstance()
         self.w=self.cc.getActiveGLWindow()
@@ -33,17 +38,12 @@ class Preview:
         self.png=Path(self.tmp.name)/'frame.png'
         self.settings=settings
         try:
-            import capture_job
+            capture_job=load_capture_job()
             loaded=[]
             for item in settings['inputs']:
                 obj=capture_job._load_member(self.cc,item,settings['name'])
                 loaded.append(obj)
-            capture_job._enable_only(self.root,loaded)
-            boxes=[obj.getDisplayBB_recursive(False,self.w) for obj in loaded]
-            if any(not bb.isValid() for bb in boxes):
-                raise ValueError('空の点群があります')
-            bounds=[[min(bb.minCorner()[i] for bb in boxes) for i in range(3)],
-                    [max(bb.maxCorner()[i] for bb in boxes) for i in range(3)]]
+            bounds=capture_job.framing_bounds(self.cc,groups or [settings],settings,settings['inputs'][member],self.w)
             bbox=pycc.ccBBox(cccorelib.CCVector3(*bounds[0]),cccorelib.CCVector3(*bounds[1]),True)
             factor=min(640/settings['width'],360/settings['height'],1)
             self.width=max(2,2*round(settings['width']*factor/2))
@@ -180,6 +180,12 @@ class CaptureViewer(QDialog):
         for text,widget in [('初期yaw',self.yaw),('pitch',self.pitch),('点サイズ',self.point),('余白倍率',self.margin)]:
             initial.addWidget(QLabel(text));initial.addWidget(widget)
         form.addRow('画角・表示',initial)
+        scope_row=QHBoxLayout()
+        self.framing_scope=QComboBox()
+        for label,value in [('小グループ内で共通','group'),('各点群','cloud'),('祖先グループ内で共通','ancestor'),('選択した全点群で共通','all')]:self.framing_scope.addItem(label,value)
+        self.framing_depth=number(1,1,100)
+        scope_row.addWidget(self.framing_scope);scope_row.addWidget(QLabel('祖先の階層（先頭=1）'));scope_row.addWidget(self.framing_depth)
+        form.addRow('画角の共有範囲',scope_row)
         closing=QHBoxLayout()
         self.loop=QCheckBox('先頭と末尾を一致させる');self.loop.setChecked(True)
         self.close_seconds=number(2,0.1,600,2)
@@ -270,7 +276,7 @@ class CaptureViewer(QDialog):
         cfg.update(groups=[dict({key:value for key,value in next((g for g in cfg['groups'] if g['name']==k),{}).items() if key=='scene_group_path'},name=k,inputs=v) for k,v in grouped.items()],rotations=rotations,
                    width=self.width.value(),height=self.height.value(),fps=self.fps.value(),
                    initial_view={'yaw':self.yaw.value(),'pitch':self.pitch.value()},point_size=self.point.value(),
-                   margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
+                   framing_scope=self.framing_scope.currentData(),framing_depth=self.framing_depth.value(),margin=self.margin.value(),loop=self.loop.isChecked(),loop_close_seconds=self.close_seconds.value(),
                    output_dir=self.output.text().strip())
         if not cfg['output_dir']:raise ValueError('保存先を指定してください')
         camera_plan.validate_config(cfg,self.path)
@@ -297,6 +303,7 @@ class CaptureViewer(QDialog):
                            (self.point,'point_size'),(self.margin,'margin'),(self.close_seconds,'loop_close_seconds')]:
             widget.setValue(cfg.get(key,widget.value()))
         self.yaw.setValue(cfg.get('initial_view',{}).get('yaw',0));self.pitch.setValue(cfg.get('initial_view',{}).get('pitch',25))
+        self.framing_scope.setCurrentIndex(max(0,self.framing_scope.findData(cfg.get('framing_scope','group'))));self.framing_depth.setValue(cfg.get('framing_depth',1))
         self.loop.setChecked(cfg.get('loop',True));self.output.setText(cfg['output_dir'])
         self.refresh_groups();self.update_duration()
 
@@ -461,7 +468,7 @@ class CaptureViewer(QDialog):
         try:
             groups=camera_plan.validate_config(self.current_config(),self.path)
             group=next(g for g in groups if g['name']==self.group.currentText())
-            self.preview=Preview(group,max(0,self.member.currentIndex()))
+            self.preview=Preview(group,max(0,self.member.currentIndex()),groups)
             self.editor.setEnabled(False);self.group.setEnabled(False);self.member.setEnabled(False)
             self.render.setEnabled(False)
             self.started=time.monotonic();self.last_frame=-1
@@ -509,8 +516,7 @@ class CaptureViewer(QDialog):
         if not self.save_config():return
         self.busy=True;self.setEnabled(False)
         try:
-            import capture_job
-            importlib.reload(capture_job)
+            capture_job=load_capture_job()
             result=capture_job.capture(self.path)
             self.set_last_output(result)
             self.status.setText('撮影完了。実際の保存先: '+str(self.last_output))
