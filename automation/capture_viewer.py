@@ -81,7 +81,9 @@ class Preview:
         image=QImage(str(self.png))
         if image.size()!=self.rendered:
             raise RuntimeError('プレビュー中に3D画面の大きさが変わりました。再開してください')
-        return QImage.fromData(capture_job._png_bytes(image,self.width,self.height),'PNG')
+        from preview_axes import draw_axes
+        cropped=QImage.fromData(capture_job._png_bytes(image,self.width,self.height),'PNG')
+        return draw_axes(cropped,frame)
 
     def close(self):
         original={obj.getUniqueID() for obj,_,_ in self.states}
